@@ -1,0 +1,14 @@
+﻿{
+  "name": "@tramvai/module-realtime-sync",
+  "sourceRoot": "packages/module-realtime-sync/src",
+  "projectType": "library",
+  "targets": {
+    "build-publish": {
+      "outputs": [
+        "packages/module-realtime-sync/package.json",
+        "packages/module-realtime-sync/lib"
+      ],
+      "executor": "@tramvai/nx-plugin:build"
+    }
+  }
+}

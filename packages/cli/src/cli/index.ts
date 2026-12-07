@@ -1,4 +1,4 @@
-import path from 'path';
+﻿import path from 'path';
 import { resolvePackageManager, NpmPackageManager } from '@tinkoff/package-manager-wrapper';
 import {
   AnalyticsService,
@@ -22,7 +22,6 @@ import addCommand from '../commands/add/command';
 import { StaticCommand } from '../commands/static/command';
 import { StartProdCommand } from '../commands/start-prod/command';
 import { BenchmarkCommand } from '../commands/benchmark/command';
-
 import npmInstallTask from '../tasks/npm-install';
 import buildAppTask from '../tasks/build-app';
 import type { TaskMap } from '../models/task';

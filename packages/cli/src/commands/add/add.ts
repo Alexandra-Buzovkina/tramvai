@@ -11,11 +11,18 @@ export type Params = {
   app?: string;
 };
 
+const normalizePackageNames = (packageNames: string | string[]) => {
+  const names = Array.isArray(packageNames) ? packageNames : [packageNames];
+
+  return names.map((name) => (name === 'realtime-sync' ? '@tramvai/module-realtime-sync' : name));
+};
+
 export default async (
   context: Context,
   { packageNames, dev, app }: Params
 ): Promise<CommandResult> => {
   const version = await findTramvaiVersion();
+  const normalizedPackageNames = normalizePackageNames(packageNames);
 
   if (!version) {
     throw new Error(
@@ -32,7 +39,7 @@ export default async (
   }
 
   await context.packageManager.install({
-    packageNames,
+    packageNames: normalizedPackageNames,
     version,
     devDependency: dev,
     workspace,

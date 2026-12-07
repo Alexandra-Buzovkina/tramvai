@@ -1,0 +1,26 @@
+﻿{
+  "extends": "../../tsconfig.lib.json",
+  "include": [
+    "./src"
+  ],
+  "compilerOptions": {
+    "declarationDir": "./lib",
+    "outDir": "./lib",
+    "rootDir": "./src",
+    "strict": true
+  },
+  "references": [
+    {
+      "path": "../tramvai/core"
+    },
+    {
+      "path": "../tramvai/react"
+    },
+    {
+      "path": "../tramvai/state"
+    },
+    {
+      "path": "../tokens/common"
+    }
+  ]
+}

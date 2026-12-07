@@ -1,8 +1,8 @@
-import { CLICommand } from '../../models/command';
+﻿import { CLICommand } from '../../models/command';
 
-export type GeneratorName = 'action' | 'reducer' | 'component' | 'page' | 'bundle' | 'module';
+export type GeneratorName = 'action' | 'reducer' | 'component' | 'page' | 'bundle' | 'module' | 'realtime-config';
 export type Params = {
-  generator?: GeneratorName;
+  generator?: GeneratorName | string;
   target?: string;
 };
 
@@ -12,7 +12,7 @@ class GenerateCommand extends CLICommand<Params> {
   description =
     'Command for code generation\n' +
     '  [target] - application name\n' +
-    '  [generator] - action|reducer|bundle|component|page|module';
+    '  [generator] - action|reducer|bundle|component|page|module|realtime-config';
 
   command = 'generate [target] [generator]';
 
@@ -21,7 +21,17 @@ class GenerateCommand extends CLICommand<Params> {
   alias = 'g';
 
   validators() {
-    return [require('../../validators/commands/checkConfigExists').checkConfigExists];
+    return [
+      (context: any, parameters: Params) => {
+        if (parameters?.generator === 'realtime-config' || parameters?.target === 'realtime-config') {
+          return Promise.resolve({ name: 'checkConfigExists', status: 'ok' });
+        }
+        return require('../../validators/commands/checkConfigExists').checkConfigExists(
+          context,
+          parameters
+        );
+      },
+    ];
   }
 
   action(parameters: Params) {

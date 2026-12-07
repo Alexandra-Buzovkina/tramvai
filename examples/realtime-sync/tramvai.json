@@ -1,0 +1,20 @@
+﻿{
+  "$schema": "../../node_modules/@tramvai/cli/schema.json",
+  "projects": {
+    "root-app": {
+      "name": "root-app",
+      "root": "root-app",
+      "type": "application"
+    },
+    "sender": {
+      "name": "sender",
+      "root": "child-apps/sender",
+      "type": "child-app"
+    },
+    "receiver": {
+      "name": "receiver",
+      "root": "child-apps/receiver",
+      "type": "child-app"
+    }
+  }
+}
