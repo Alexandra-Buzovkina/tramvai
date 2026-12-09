@@ -1,5 +1,0 @@
-Update the README.md in packages/module-realtime-sync to make it comprehensive:
-1. Add a "Features" section listing: WebSocket sync, Auto-reconnect, Offline buffer, Last-Write-Wins, CRDT support, Router sync, Namespace isolation, and Metrics.
-2. Add a "Step-by-step Tutorial" section explaining how to: install the module, configure the server, mark a store as syncable (@syncable), and use React hooks.
-3. Add a "Limitations" section mentioning: Redis Pub/Sub and E2E tests are not implemented yet.
-Do not write code, just update the markdown file.

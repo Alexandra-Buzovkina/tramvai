@@ -2,6 +2,7 @@
 import { STORE_TOKEN } from '@tramvai/tokens-common';
 import {
   REALTIME_SYNC_CLIENT_TOKEN,
+  REALTIME_SYNC_REDIS_URL_TOKEN,
   REALTIME_SYNC_SERVER_PORT_TOKEN,
   REALTIME_SYNC_STORES_TOKEN,
   REALTIME_SYNC_URL_TOKEN,
@@ -19,6 +20,7 @@ export * from './hooks';
 export * from './routerSync';
 export * from './metrics';
 export * from './crdt';
+export { RedisAdapter } from './redisAdapter';
 // SSR stub: placeholder export for future deep server-side rendering integration.
 export { initRealtimeSyncForSSR } from './ssr';
 export type { RealtimeSyncSSRConfig } from './ssr';
@@ -30,19 +32,20 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
     provide({
       provide: commandLineListTokens.init,
       multi: true,
-      useFactory: ({ port }: { port?: number }) => {
+      useFactory: ({ port, redisUrl }: { port?: number; redisUrl?: string }) => {
         return function startRealtimeSyncServerProvider() {
           if (typeof window !== 'undefined') {
             return;
           }
 
           const { startRealtimeSyncServer } = require('./serverWs');
-          const server = startRealtimeSyncServer({ port: port ?? 8081 });
+          const server = startRealtimeSyncServer({ port: port ?? 8081, redisUrl });
           (globalThis as any)[REALTIME_SYNC_SERVER_TOKEN as any] = server;
         };
       },
       deps: {
         port: optional(REALTIME_SYNC_SERVER_PORT_TOKEN),
+        redisUrl: optional(REALTIME_SYNC_REDIS_URL_TOKEN),
       },
     }),
     provide({

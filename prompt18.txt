@@ -1,0 +1,5 @@
+Add a basic E2E test using Playwright to packages/module-realtime-sync.
+1. Create a test file (e.g., e2e/sync.spec.ts) that starts two browser contexts.
+2. In each context, open a simple HTML page that loads the realtime-sync client.
+3. Change a value in the first context and verify it appears in the second context.
+Do NOT install Playwright. Do NOT run the test. Just write the test code and a basic playwright.config.ts.
