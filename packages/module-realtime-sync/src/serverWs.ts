@@ -7,6 +7,7 @@ import {
   realtimeSyncMessageSent,
 } from './metrics';
 import { mergeCrdtText } from './crdt';
+import { mergeOtText } from './ot';
 import { RedisAdapter } from './redisAdapter';
 
 export type RealtimeSyncServerOptions = {
@@ -14,7 +15,7 @@ export type RealtimeSyncServerOptions = {
   redisUrl?: string;
 };
 
-export type RealtimeSyncConflictStrategy = 'last-write-wins' | 'crdt';
+export type RealtimeSyncConflictStrategy = 'last-write-wins' | 'crdt' | 'ot';
 
 export type RealtimeSyncMessage = {
   type: 'state-sync';
@@ -84,6 +85,7 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
   const wss = new WebSocketServer({ port });
   const lastUpdatedAt = new Map<string, number>();
   const crdtStates = new Map<string, unknown>();
+  const otStates = new Map<string, unknown>();
   const instanceId = srv_;
   let redisAdapter: RedisAdapter | null = null;
 
@@ -100,7 +102,8 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
     const publishToRedis = options?.publishToRedis ?? false;
     const updatedAt = typeof message.updatedAt === 'number' ? message.updatedAt : Date.now();
     const namespace = typeof message.namespace === 'string' ? message.namespace : undefined;
-    const conflictStrategy = message.conflictStrategy === 'crdt' ? 'crdt' : 'last-write-wins';
+    const conflictStrategy =
+      message.conflictStrategy === 'crdt' ? 'crdt' : message.conflictStrategy === 'ot' ? 'ot' : 'last-write-wins';
     const syncKey = namespace ? ${namespace}: : message.storeName;
     const prev = lastUpdatedAt.get(syncKey);
 
@@ -108,6 +111,11 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
     if (conflictStrategy === 'crdt') {
       const mergedState = mergeCrdtText(crdtStates.get(syncKey), message.state, syncKey);
       crdtStates.set(syncKey, mergedState);
+      lastUpdatedAt.set(syncKey, updatedAt);
+      normalized = { ...message, updatedAt, namespace, conflictStrategy, state: mergedState, originId: message.originId ?? instanceId };
+    } else if (conflictStrategy === 'ot') {
+      const mergedState = mergeOtText(otStates.get(syncKey), message.state);
+      otStates.set(syncKey, mergedState);
       lastUpdatedAt.set(syncKey, updatedAt);
       normalized = { ...message, updatedAt, namespace, conflictStrategy, state: mergedState, originId: message.originId ?? instanceId };
     } else {

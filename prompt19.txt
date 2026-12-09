@@ -1,5 +1,0 @@
-Create a collaborative editing example in examples/realtime-sync.
-1. Create a simple React component with a <textarea> for collaborative text editing.
-2. Use the useCollaborativeState hook and the CRDT logic from the realtime-sync module.
-3. When a user types, send the CRDT operations via WebSocket. When receiving operations, merge them and update the textarea.
-Do NOT run full build. Just write the React component and connect it to the existing CRDT logic.

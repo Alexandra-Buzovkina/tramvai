@@ -9,6 +9,7 @@ import {
 } from './tokens';
 import { getSyncConflictStrategy, getSyncEvent, getSyncNamespace, isSyncableStore } from './syncable';
 import { startRealtimeSyncClient } from './client';
+import { mergeOtText } from './ot';
 
 declare const require: any;
 
@@ -20,6 +21,7 @@ export * from './hooks';
 export * from './routerSync';
 export * from './metrics';
 export * from './crdt';
+export * from './ot';
 export { RedisAdapter } from './redisAdapter';
 // SSR stub: placeholder export for future deep server-side rendering integration.
 export { initRealtimeSyncForSSR } from './ssr';
@@ -64,6 +66,7 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
           }
 
           let applyingRemote = false;
+          const otLocalState = new Map<string, unknown>();
           const client = startRealtimeSyncClient({
             url,
             onMessage: (message) => {
@@ -77,8 +80,17 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
               const event = target && getSyncEvent(target);
 
               if (event) {
+                const strategy = message.conflictStrategy ?? getSyncConflictStrategy(target);
+                const key = ${message.namespace ?? ''}:;
+                const nextState =
+                  strategy === 'ot'
+                    ? mergeOtText(otLocalState.get(key), message.state)
+                    : message.state;
+                if (strategy === 'ot') {
+                  otLocalState.set(key, nextState);
+                }
                 applyingRemote = true;
-                store.dispatch(event(message.state));
+                store.dispatch(event(nextState));
                 applyingRemote = false;
               }
             },
@@ -93,12 +105,17 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
                 return;
               }
               lastSentAt = Date.now();
+              const strategy = getSyncConflictStrategy(reducer);
+              if (strategy === 'ot') {
+                const key = ${getSyncNamespace(reducer) ?? ''}:;
+                otLocalState.set(key, state);
+              }
               client.sendState(
                 reducer.storeName,
                 state,
                 lastSentAt,
                 getSyncNamespace(reducer),
-                getSyncConflictStrategy(reducer)
+                strategy
               );
             });
           });

@@ -7,7 +7,7 @@
 
 export type RealtimeSyncStatus = 'connected' | 'reconnecting' | 'offline';
 
-export type RealtimeSyncConflictStrategy = 'last-write-wins' | 'crdt';
+export type RealtimeSyncConflictStrategy = 'last-write-wins' | 'crdt' | 'ot';
 
 export type RealtimeSyncMessage = {
   type: 'state-sync';

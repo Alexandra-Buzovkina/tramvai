@@ -1,0 +1,6 @@
+Add Operational Transformation (OT) for text editing conflict resolution to packages/module-realtime-sync.
+1. Create src/ot.ts with a basic implementation of OT (e.g., insert/delete operations and a transform function that handles concurrent operations).
+2. Add "ot" as an option to the conflict strategy configuration.
+3. Update the client and server to route messages through the OT transform function if this strategy is selected.
+4. Write a unit test for the transform function to ensure two concurrent edits merge correctly.
+Do not run full build. Just write the logic and tests.
