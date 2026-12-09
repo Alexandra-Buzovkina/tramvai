@@ -1,4 +1,6 @@
 import { createEvent, createReducer } from '@tramvai/state';
+{{#if syncable}}import { syncable } from '@tramvai/module-realtime-sync';
+{{/if}}
 
 export type {{ properCase name }}State = {
   [key: string]: any;
@@ -6,10 +8,10 @@ export type {{ properCase name }}State = {
 
 export const change{{ properCase name }}Event = createEvent<{{ properCase name }}State>('change foo');
 
-export const {{ camelCase name }}Reducer = createReducer<{{ properCase name }}State>('{{ camelCase name }}', {}).on(
+export const {{ camelCase name }}Reducer = {{#if syncable}}syncable({{/if}}createReducer<{{ properCase name }}State>('{{ camelCase name }}', {}).on(
   change{{ properCase name }}Event,
   (state, payload) => ({
     ...state,
     ...payload,
   })
-);
+){{#if syncable}}){{/if}};

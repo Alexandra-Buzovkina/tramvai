@@ -16,6 +16,12 @@ export default ({ configEntry: { root } }: GeneratorFactoryArgs) => {
         message: 'Store name',
         validate: validateNotEmpty,
       },
+      {
+        type: 'confirm',
+        name: 'syncable',
+        message: 'Make this store syncable? (y/N)',
+        default: false,
+      },
     ],
     actions: ({ name, directory }) => [
       {

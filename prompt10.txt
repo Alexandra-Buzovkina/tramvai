@@ -1,0 +1,5 @@
+Add router synchronization to packages/module-realtime-sync.
+1. Create a helper function that listens to route changes (using @tramvai/module-router) and sends the new URL via the WebSocket.
+2. When receiving a URL update from WebSocket, navigate the client to that URL.
+3. Export this helper from src/index.ts so it can be optionally enabled by the user.
+Do not run full build. Just write the logic.

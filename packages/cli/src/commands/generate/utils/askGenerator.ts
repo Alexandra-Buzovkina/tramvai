@@ -7,6 +7,10 @@ import type { GeneratorFactoryArgs } from '../generators/typings';
 const genNames = Object.keys(generators);
 const welcomeMessage = 'Select generator';
 
+const aliases: Record<string, string> = {
+  store: 'reducer',
+};
+
 async function promptGenerator() {
   const { generatorName } = await inquirer.prompt<{ generatorName: string }>([
     {
@@ -31,8 +35,9 @@ const createGeneratorFactory = (genArgs) => (name) => {
 };
 
 export async function askGenerator(name, genArgs: GeneratorFactoryArgs) {
+  const resolvedName = aliases[name] || name;
   const genNamePromise =
-    name && genNames.includes(name) ? Promise.resolve(name) : promptGenerator();
+    resolvedName && genNames.includes(resolvedName) ? Promise.resolve(resolvedName) : promptGenerator();
 
   return genNamePromise.then(createGeneratorFactory(genArgs));
 }

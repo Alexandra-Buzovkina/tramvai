@@ -1,7 +1,0 @@
-Now add React hooks for the realtime-sync module.
-1. Create src/hooks.ts with:
-- useRealtimeSync(): returns the sync instance.
-- useSyncStatus(): returns a boolean or string indicating "connected" | "reconnecting" | "offline".
-- useCollaborativeState(store): a wrapper that returns the current state of a syncable store and updates it in real-time.
-2. Export these hooks from src/index.ts.
-3. Ensure TypeScript types are correct. Do not run full build.
