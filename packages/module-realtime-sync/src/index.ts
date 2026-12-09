@@ -10,6 +10,8 @@ import {
 import { getSyncConflictStrategy, getSyncEvent, getSyncNamespace, isSyncableStore } from './syncable';
 import { startRealtimeSyncClient } from './client';
 import { mergeOtText } from './ot';
+import { realtimeSyncSsrAction } from './ssrAction';
+import { initRealtimeSyncForSSR } from './ssr';
 
 declare const require: any;
 
@@ -26,6 +28,8 @@ export { RedisAdapter } from './redisAdapter';
 // SSR stub: placeholder export for future deep server-side rendering integration.
 export { initRealtimeSyncForSSR } from './ssr';
 export type { RealtimeSyncSSRConfig } from './ssr';
+export { realtimeSyncSsrAction } from './ssrAction';
+export type { RealtimeSyncSsrActionParams } from './ssrAction';
 
 const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
 
@@ -48,6 +52,26 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
       deps: {
         port: optional(REALTIME_SYNC_SERVER_PORT_TOKEN),
         redisUrl: optional(REALTIME_SYNC_REDIS_URL_TOKEN),
+      },
+    }),
+    provide({
+      provide: commandLineListTokens.resolveUserDeps,
+      multi: true,
+      useFactory: ({ url }: { url?: string }) => {
+        return function realtimeSyncSsrInitAction() {
+          if (typeof window !== 'undefined') {
+            return;
+          }
+          // SSR pipeline hook: execute Tramvai action that initializes realtime-sync SSR config.
+          // The action itself uses initRealtimeSyncForSSR to expose config for client bootstrap.
+          return (realtimeSyncSsrAction as any).run({
+            token: 'realtime-sync-ssr',
+            url: url ?? 'ws://localhost:8081',
+          });
+        };
+      },
+      deps: {
+        url: optional(REALTIME_SYNC_URL_TOKEN),
       },
     }),
     provide({

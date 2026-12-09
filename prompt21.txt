@@ -1,0 +1,5 @@
+Implement the full SSR action trigger for realtime-sync as requested in the task.
+1. Create a Tramvai action (using @tramvai/core) that triggers realtime synchronization on the server side.
+2. Update src/index.ts to register this action in the SSR pipeline (use commandLineListTokens or the action mechanism).
+3. The action should call the existing initRealtimeSyncForSSR function to pass the config to the client.
+Do not run full build. Just write the action logic and register it.
