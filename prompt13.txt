@@ -1,0 +1,5 @@
+Add a basic CRDT implementation for text synchronization to packages/module-realtime-sync.
+1. Create src/crdt.ts with a simple RGA (Replicated Growable Array) algorithm for merging text edits.
+2. Update the conflict strategy to allow using CRDT instead of last-write-wins.
+3. Write a small unit test for the CRDT merge function to ensure it works correctly.
+Do not run full build.

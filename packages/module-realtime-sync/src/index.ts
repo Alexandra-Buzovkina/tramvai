@@ -6,7 +6,7 @@ import {
   REALTIME_SYNC_STORES_TOKEN,
   REALTIME_SYNC_URL_TOKEN,
 } from './tokens';
-import { getSyncEvent, getSyncKey, getSyncNamespace, isSyncableStore } from './syncable';
+import { getSyncConflictStrategy, getSyncEvent, getSyncNamespace, isSyncableStore } from './syncable';
 import { startRealtimeSyncClient } from './client';
 
 declare const require: any;
@@ -17,6 +17,8 @@ export { startRealtimeSyncClient } from './client';
 export type { RealtimeSyncClient, RealtimeSyncStatus, RealtimeSyncMessage } from './client';
 export * from './hooks';
 export * from './routerSync';
+export * from './metrics';
+export * from './crdt';
 
 const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
 
@@ -60,8 +62,11 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
             url,
             onMessage: (message) => {
               const target = stores.find((s: any) => {
-                const key = getSyncKey(s.storeName, getSyncNamespace(s));
-                return key === message.storeName;
+                if (s.storeName !== message.storeName) {
+                  return false;
+                }
+                const localNamespace = getSyncNamespace(s);
+                return !localNamespace || localNamespace === message.namespace;
               });
               const event = target && getSyncEvent(target);
 
@@ -83,9 +88,11 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
               }
               lastSentAt = Date.now();
               client.sendState(
-                getSyncKey(reducer.storeName, getSyncNamespace(reducer)),
+                reducer.storeName,
                 state,
-                lastSentAt
+                lastSentAt,
+                getSyncNamespace(reducer),
+                getSyncConflictStrategy(reducer)
               );
             });
           });

@@ -1,10 +1,21 @@
-﻿export type RealtimeSyncStatus = 'connected' | 'reconnecting' | 'offline';
+﻿import {
+  realtimeSyncConnectionClosed,
+  realtimeSyncConnectionOpened,
+  realtimeSyncMessageReceived,
+  realtimeSyncMessageSent,
+} from './metrics';
+
+export type RealtimeSyncStatus = 'connected' | 'reconnecting' | 'offline';
+
+export type RealtimeSyncConflictStrategy = 'last-write-wins' | 'crdt';
 
 export type RealtimeSyncMessage = {
   type: 'state-sync';
   storeName: string;
   state: unknown;
   updatedAt?: number;
+  namespace?: string;
+  conflictStrategy?: RealtimeSyncConflictStrategy;
 };
 
 export type RealtimeSyncClientOptions = {
@@ -14,7 +25,13 @@ export type RealtimeSyncClientOptions = {
 
 export type RealtimeSyncClient = {
   socket: WebSocket | null;
-  sendState(storeName: string, state: unknown, updatedAt?: number): void;
+  sendState(
+    storeName: string,
+    state: unknown,
+    updatedAt?: number,
+    namespace?: string,
+    conflictStrategy?: RealtimeSyncConflictStrategy
+  ): void;
   close(): void;
   getStatus(): RealtimeSyncStatus;
   subscribeStatus(listener: (status: RealtimeSyncStatus) => void): () => void;
@@ -50,7 +67,13 @@ export const startRealtimeSyncClient = ({
     );
     return {
       socket: null,
-      sendState(_storeName: string, _state: unknown, _updatedAt?: number) {},
+      sendState(
+        _storeName: string,
+        _state: unknown,
+        _updatedAt?: number,
+        _namespace?: string,
+        _conflictStrategy?: RealtimeSyncConflictStrategy
+      ) {},
       close() {},
       getStatus: () => status,
       subscribeStatus,
@@ -61,6 +84,7 @@ export const startRealtimeSyncClient = ({
   let manuallyClosed = false;
   let reconnectAttempt = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let connectionCounted = false;
   const queue: string[] = [];
   const maxQueueSize = 500;
 
@@ -73,6 +97,7 @@ export const startRealtimeSyncClient = ({
       const payload = queue.shift();
       if (payload) {
         socket.send(payload);
+        realtimeSyncMessageSent(payload);
       }
     }
   };
@@ -113,13 +138,19 @@ export const startRealtimeSyncClient = ({
 
     socket.addEventListener('open', () => {
       reconnectAttempt = 0;
+      if (!connectionCounted) {
+        realtimeSyncConnectionOpened();
+        connectionCounted = true;
+      }
       setStatus('connected');
       flush();
     });
 
     socket.addEventListener('message', (event) => {
+      const raw = String((event as MessageEvent).data);
+      realtimeSyncMessageReceived(raw);
       try {
-        const message = JSON.parse(String((event as MessageEvent).data));
+        const message = JSON.parse(raw);
 
         if (message?.type === 'state-sync' && typeof message.storeName === 'string') {
           onMessage?.(message);
@@ -130,6 +161,10 @@ export const startRealtimeSyncClient = ({
     });
 
     socket.addEventListener('close', () => {
+      if (connectionCounted) {
+        realtimeSyncConnectionClosed();
+        connectionCounted = false;
+      }
       if (manuallyClosed) {
         setStatus('offline');
         return;
@@ -155,11 +190,25 @@ export const startRealtimeSyncClient = ({
     get socket() {
       return socket;
     },
-    sendState(storeName: string, state: unknown, updatedAt = Date.now()) {
-      const payload = JSON.stringify({ type: 'state-sync', storeName, state, updatedAt });
+    sendState(
+      storeName: string,
+      state: unknown,
+      updatedAt = Date.now(),
+      namespace?: string,
+      conflictStrategy?: RealtimeSyncConflictStrategy
+    ) {
+      const payload = JSON.stringify({
+        type: 'state-sync',
+        storeName,
+        state,
+        updatedAt,
+        namespace,
+        conflictStrategy,
+      });
 
       if (socket && socket.readyState === WS.OPEN) {
         socket.send(payload);
+        realtimeSyncMessageSent(payload);
         return;
       }
 
