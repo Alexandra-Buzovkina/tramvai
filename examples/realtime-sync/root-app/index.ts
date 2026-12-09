@@ -1,9 +1,12 @@
-﻿import { createApp } from '@tramvai/core';
+﻿import { createApp, provide } from '@tramvai/core';
 import { CommonModule } from '@tramvai/module-common';
 import { RenderModule } from '@tramvai/module-render';
 import { ServerModule } from '@tramvai/module-server';
 import { SpaRouterModule } from '@tramvai/module-router';
 import { ChildAppModule } from '@tramvai/module-child-app';
+import { COMBINE_REDUCERS } from '@tramvai/tokens-common';
+import { RealtimeSyncModule, REALTIME_SYNC_STORES_TOKEN } from '@tramvai/module-realtime-sync';
+import { collaborativeTextReducer } from '../shared/collaborativeTextStore';
 
 createApp({
   name: 'root-app',
@@ -22,6 +25,18 @@ createApp({
       },
     ]),
     ChildAppModule,
+    RealtimeSyncModule,
   ],
-  providers: [],
+  providers: [
+    provide({
+      provide: COMBINE_REDUCERS,
+      multi: true,
+      useValue: collaborativeTextReducer,
+    }),
+    provide({
+      provide: REALTIME_SYNC_STORES_TOKEN,
+      multi: true,
+      useValue: collaborativeTextReducer,
+    }),
+  ],
 });

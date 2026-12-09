@@ -1,0 +1,117 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Realtime Sync E2E</title>
+    <style>
+      body { font-family: sans-serif; padding: 16px; }
+      #status { margin-bottom: 8px; }
+      #value { font-size: 20px; font-weight: 700; margin: 8px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Realtime Sync E2E</h1>
+    <div id="status" data-testid="status">offline</div>
+    <div id="value" data-testid="value">0</div>
+    <input id="input" data-testid="input" value="0" />
+    <button id="apply" data-testid="apply">Apply</button>
+
+    <script type="module">
+      // Minimal browser client mirroring the module's realtime-sync message shape.
+      // This keeps the E2E runnable without bundling the monorepo package.
+      const params = new URLSearchParams(location.search);
+      const wsUrl = params.get('ws') || 'ws://127.0.0.1:8081';
+      const storeName = params.get('store') || 'counter';
+      const namespace = params.get('namespace') || 'e2e';
+
+      const statusEl = document.getElementById('status');
+      const valueEl = document.getElementById('value');
+      const inputEl = document.getElementById('input');
+      const applyEl = document.getElementById('apply');
+
+      let ws;
+      let reconnectTimer;
+      let reconnectAttempt = 0;
+      let queue = [];
+
+      const setStatus = (s) => { statusEl.textContent = s; };
+      const setValue = (v) => {
+        valueEl.textContent = String(v);
+        inputEl.value = String(v);
+      };
+
+      const send = (payload) => {
+        const raw = JSON.stringify(payload);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(raw);
+        } else {
+          queue.push(raw);
+          if (queue.length > 100) queue.shift();
+        }
+      };
+
+      const flush = () => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        while (queue.length) ws.send(queue.shift());
+      };
+
+      const connect = () => {
+        setStatus(reconnectAttempt > 0 ? 'reconnecting' : 'offline');
+        ws = new WebSocket(wsUrl);
+
+        ws.addEventListener('open', () => {
+          reconnectAttempt = 0;
+          setStatus('connected');
+          flush();
+        });
+
+        ws.addEventListener('message', (event) => {
+          try {
+            const msg = JSON.parse(String(event.data));
+            if (msg?.type !== 'state-sync') return;
+            if (msg.storeName !== storeName) return;
+            if (namespace && msg.namespace !== namespace) return;
+            const next = msg?.state?.value;
+            if (typeof next === 'number' || typeof next === 'string') {
+              setValue(next);
+            }
+          } catch {
+            // ignore malformed message
+          }
+        });
+
+        ws.addEventListener('close', () => {
+          setStatus('reconnecting');
+          const delay = Math.min(1000 * 2 ** reconnectAttempt, 5000);
+          reconnectAttempt += 1;
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connect, delay);
+        });
+
+        ws.addEventListener('error', () => {
+          try { ws.close(); } catch {}
+        });
+      };
+
+      applyEl.addEventListener('click', () => {
+        const raw = inputEl.value.trim();
+        const num = Number(raw);
+        const value = Number.isFinite(num) && raw !== '' ? num : raw;
+        setValue(value);
+        send({
+          type: 'state-sync',
+          storeName,
+          namespace,
+          updatedAt: Date.now(),
+          conflictStrategy: 'last-write-wins',
+          state: { value },
+        });
+      });
+
+      // Expose a tiny helper for tests
+      window.__realtimeSyncTest = { setValue, send, connect, getStatus: () => statusEl.textContent };
+      connect();
+    </script>
+  </body>
+</html>
