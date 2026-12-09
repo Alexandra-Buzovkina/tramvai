@@ -19,6 +19,9 @@ export * from './hooks';
 export * from './routerSync';
 export * from './metrics';
 export * from './crdt';
+// SSR stub: placeholder export for future deep server-side rendering integration.
+export { initRealtimeSyncForSSR } from './ssr';
+export type { RealtimeSyncSSRConfig } from './ssr';
 
 const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
 

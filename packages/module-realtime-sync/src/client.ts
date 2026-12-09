@@ -37,6 +37,63 @@ export type RealtimeSyncClient = {
   subscribeStatus(listener: (status: RealtimeSyncStatus) => void): () => void;
 };
 
+const MAX_MESSAGE_SIZE = 1024 * 1024;
+
+const getByteLength = (value: string) => {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.byteLength(value);
+  }
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(value).length;
+  }
+  return value.length;
+};
+
+const hasCircularReference = (value: unknown): boolean => {
+  const seen = new WeakSet<object>();
+  const visit = (current: unknown): boolean => {
+    if (!current || typeof current !== 'object') {
+      return false;
+    }
+    const obj = current as object;
+    if (seen.has(obj)) {
+      return true;
+    }
+    seen.add(obj);
+    if (Array.isArray(current)) {
+      for (const item of current) {
+        if (visit(item)) return true;
+      }
+      return false;
+    }
+    for (const key of Object.keys(current as Record<string, unknown>)) {
+      if (visit((current as Record<string, unknown>)[key])) return true;
+    }
+    return false;
+  };
+
+  return visit(value);
+};
+
+const safeStringifyMessage = (value: unknown): string | null => {
+  if (hasCircularReference(value)) {
+    console.error('[realtime-sync] Circular reference detected, skipping message send');
+    return null;
+  }
+
+  try {
+    const payload = JSON.stringify(value);
+    if (getByteLength(payload) > MAX_MESSAGE_SIZE) {
+      console.warn('[realtime-sync] Message exceeds 1MB limit, skipping send');
+      return null;
+    }
+    return payload;
+  } catch (error) {
+    console.error('[realtime-sync] Failed to serialize message, skipping send', error);
+    return null;
+  }
+};
+
 export const startRealtimeSyncClient = ({
   url = 'ws://localhost:8081',
   onMessage,
@@ -96,6 +153,10 @@ export const startRealtimeSyncClient = ({
     while (queue.length > 0 && socket.readyState === WS.OPEN) {
       const payload = queue.shift();
       if (payload) {
+        if (getByteLength(payload) > MAX_MESSAGE_SIZE) {
+          console.warn('[realtime-sync] Queued message exceeds 1MB limit, dropping');
+          continue;
+        }
         socket.send(payload);
         realtimeSyncMessageSent(payload);
       }
@@ -149,6 +210,10 @@ export const startRealtimeSyncClient = ({
     socket.addEventListener('message', (event) => {
       const raw = String((event as MessageEvent).data);
       realtimeSyncMessageReceived(raw);
+      if (getByteLength(raw) > MAX_MESSAGE_SIZE) {
+        console.warn('[realtime-sync] Incoming message exceeds 1MB limit, rejected');
+        return;
+      }
       try {
         const message = JSON.parse(raw);
 
@@ -197,7 +262,7 @@ export const startRealtimeSyncClient = ({
       namespace?: string,
       conflictStrategy?: RealtimeSyncConflictStrategy
     ) {
-      const payload = JSON.stringify({
+      const payload = safeStringifyMessage({
         type: 'state-sync',
         storeName,
         state,
@@ -205,6 +270,10 @@ export const startRealtimeSyncClient = ({
         namespace,
         conflictStrategy,
       });
+
+      if (!payload) {
+        return;
+      }
 
       if (socket && socket.readyState === WS.OPEN) {
         socket.send(payload);

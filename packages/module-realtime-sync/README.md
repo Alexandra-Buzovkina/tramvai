@@ -1,67 +1,48 @@
 ﻿# @tramvai/module-realtime-sync
 
-Basic realtime synchronization for Tramvai stores over WebSocket.
+Realtime state synchronization for Tramvai apps over WebSocket.
 
-It exports a Tramvai module (`RealtimeSyncModule`) and a `@syncable` decorator-style helper (`markSyncable(reducer)`) that marks a reducer as synchronized.
+## Features
 
-## Installation
+- **WebSocket sync** — synchronizes marked stores between connected clients via a WebSocket server/client pair.
+- **Auto-reconnect** — client reconnects automatically with exponential backoff after disconnects.
+- **Offline buffer** — outgoing messages are queued while offline and flushed on reconnect (bounded queue).
+- **Last-Write-Wins** — default conflict strategy uses updatedAt timestamps to resolve updates.
+- **CRDT support** — optional CRDT merge mode for syncable stores (conflictStrategy: 'crdt').
+- **Router sync** — helper to synchronize router URL state across clients (syncRouterState).
+- **Namespace isolation** — sync messages can be scoped by namespace to avoid cross-app/store collisions.
+- **Metrics** — built-in counters/gauges for connections and message traffic (getRealtimeSyncMetrics).
 
-```bash
-# inside tramvai monorepo / app workspace
-tramvai add realtime-sync
-```
+## Step-by-step Tutorial
 
-Or add dependency manually:
+### 1. Install the module
 
-```json
+Inside a Tramvai app/workspace:
+
+`ash
+tramvai add @tramvai/module-realtime-sync
+`
+
+Or add it manually to dependencies:
+
+`json
 {
   "dependencies": {
     "@tramvai/module-realtime-sync": "0.0.0-stub"
   }
 }
-```
+`
 
-Generate a starter config:
+### 2. Configure the server (and client URL)
 
-```bash
-tramvai generate realtime-config
-```
+Register RealtimeSyncModule in your app and configure tokens.
 
-## How it works
-
-- On server command line `init`, the module starts a WebSocket server (`REALTIME_SYNC_SERVER_PORT_TOKEN`, default `8081`).
-- On client command line `customerStart`, the module opens a WebSocket client (`REALTIME_SYNC_URL_TOKEN`, default `ws://localhost:8081`).
-- You register reducers with `REALTIME_SYNC_STORES_TOKEN` (multi) and mark them with `markSyncable(...)`.
-- When a marked store changes locally, its new state is sent to the server.
-- Incoming messages are dispatched back into the local store (last-write-wins by `updatedAt`).
-
-## Usage
-
-### 1. Mark a reducer as syncable (`@syncable`)
-
-```ts
-import { createEvent, createReducer } from '@tramvai/state';
-import { markSyncable } from '@tramvai/module-realtime-sync';
-
-// decorator-style usage (recommended in this module API)
-const syncable = markSyncable;
-
-export const setCounter = createEvent<number>('counter/set');
-
-export const counterReducer = syncable(
-  createReducer('counter', { value: 0 }).on(setCounter, (_state, value) => ({ value }))
-);
-```
-
-`markSyncable` (aka `@syncable` helper) adds a hidden sync event/reducer handler used by the module to apply remote state.
-
-### 2. Register module and syncable stores
-
-```ts
+`	s
 import { createApp, provide } from '@tramvai/core';
 import { CommonModule } from '@tramvai/module-common';
 import {
   RealtimeSyncModule,
+  REALTIME_SYNC_SERVER_PORT_TOKEN,
   REALTIME_SYNC_STORES_TOKEN,
   REALTIME_SYNC_URL_TOKEN,
 } from '@tramvai/module-realtime-sync';
@@ -71,47 +52,94 @@ createApp({
   name: 'my-app',
   modules: [CommonModule, RealtimeSyncModule],
   providers: [
+    // Server-side WebSocket port (default: 8081)
+    provide({
+      provide: REALTIME_SYNC_SERVER_PORT_TOKEN,
+      useValue: 8081,
+    }),
+    // Browser-side WebSocket URL
+    provide({
+      provide: REALTIME_SYNC_URL_TOKEN,
+      useValue: 'ws://localhost:8081',
+    }),
+    // Register stores to synchronize
     provide({
       provide: REALTIME_SYNC_STORES_TOKEN,
       multi: true,
       useValue: counterReducer,
     }),
-    provide({
-      provide: REALTIME_SYNC_URL_TOKEN,
-      useValue: 'ws://localhost:8081',
-    }),
   ],
 });
-```
+`
 
-### 3. Update store normally
+Notes:
+- The WebSocket server starts on server init (Node.js side).
+- The browser client connects on customerStart.
 
-```ts
-import { commandLineListTokens, provide } from '@tramvai/core';
-import { STORE_TOKEN } from '@tramvai/tokens-common';
-import { setCounter } from './stores/counter';
+### 3. Mark a store as syncable (@syncable)
 
-provide({
-  provide: commandLineListTokens.resolvePageDeps,
-  multi: true,
-  useFactory: ({ store }) => () => {
-    store.dispatch(setCounter(1));
-  },
-  deps: { store: STORE_TOKEN },
-});
-```
+Use markSyncable(...) (or the @syncable helper alias pattern) to mark a reducer for sync.
 
-The dispatch updates local state and the module broadcasts it to other connected clients subscribed to the same reducer name.
+`	s
+import { createEvent, createReducer } from '@tramvai/state';
+import { markSyncable } from '@tramvai/module-realtime-sync';
+
+const syncable = markSyncable; // decorator-style alias
+
+export const setCounter = createEvent<number>('counter/set');
+
+export const counterReducer = syncable(
+  createReducer('counter', { value: 0 }).on(setCounter, (_state, value) => ({ value })),
+  {
+    // optional: namespace isolates sync channels
+    namespace: 'my-app',
+    // optional: 'last-write-wins' (default) or 'crdt'
+    conflictStrategy: 'last-write-wins',
+  }
+);
+`
+
+Only reducers marked as syncable and registered via REALTIME_SYNC_STORES_TOKEN are synchronized.
+
+### 4. Use React hooks
+
+The module provides hooks for client status and collaborative state reads.
+
+`	sx
+import React from 'react';
+import { useCollaborativeState, useSyncStatus } from '@tramvai/module-realtime-sync';
+import { counterReducer } from './stores/counter';
+
+export const CounterPanel = () => {
+  const status = useSyncStatus(); // 'connected' | 'reconnecting' | 'offline'
+  const counter = useCollaborativeState(counterReducer);
+
+  return (
+    <div>
+      <div>Sync status: {status}</div>
+      <div>Value: {counter.value}</div>
+    </div>
+  );
+};
+`
+
+You can also access the low-level client via useRealtimeSync() if you need to send custom state manually.
+
+## Additional API
+
+- syncRouterState({ router, url, namespace }) — syncs current route across clients.
+- getRealtimeSyncMetrics() — returns in-memory sync metrics snapshot.
+- initRealtimeSyncForSSR(token, url) — SSR stub for future deep SSR integration (stores config only).
 
 ## Tokens
 
-- `REALTIME_SYNC_STORES_TOKEN` (multi) - reducers to synchronize (must be marked with `markSyncable`).
-- `REALTIME_SYNC_URL_TOKEN` - WebSocket client URL (browser side).
-- `REALTIME_SYNC_SERVER_PORT_TOKEN` - WebSocket server port (server side).
+- REALTIME_SYNC_STORES_TOKEN (multi) — reducers to synchronize (must be marked with markSyncable).
+- REALTIME_SYNC_URL_TOKEN — WebSocket client URL (browser side).
+- REALTIME_SYNC_SERVER_PORT_TOKEN — WebSocket server port (server side).
+- REALTIME_SYNC_CLIENT_TOKEN — resolved realtime sync client instance (DI token).
 
-## Notes / limitations
+## Limitations
 
-- Basic last-write-wins synchronization only (no CRDT / conflict merge).
-- Sync is keyed by reducer `storeName`.
-- Payload is JSON-serialized store state.
-- Intended as a minimal starting point; production usage should add auth, validation, reconnect/backoff, and store-level policies.
+- Redis Pub/Sub is not implemented yet (single-node/in-memory server coordination only).
+- E2E tests are not implemented yet.
+- Current implementation is a minimal/stub foundation; production usage should still add auth, payload validation, and stronger observability.
