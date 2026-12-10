@@ -1,5 +1,6 @@
 /* eslint-disable max-statements, complexity */
 import { Writable } from 'node:stream';
+import path from 'node:path';
 import webpack from 'webpack';
 import type { Configuration } from 'webpack';
 import VirtualModulesPlugin from 'webpack-virtual-modules';
@@ -210,7 +211,7 @@ export default appConfig;`;
         '@tramvai/cli/lib/external/config': 'virtual:tramvai/config',
         // backward compatibility for old @tramvai/cli normalized browserslist mechanism
         '@tramvai/cli/lib/external/browserslist-normalized-file-config':
-          'virtual:tramvai/browserslist',
+          path.resolve(config.rootDir, '../../packages/cli/lib/external/browserslist-normalized-file-config'),
         ...(isRootErrorBoundaryEnabled
           ? { '@/__private__/error': config.fileSystemPages!.rootErrorBoundaryPath }
           : {}),

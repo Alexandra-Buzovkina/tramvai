@@ -65,7 +65,7 @@ const diffToOps = (prev: RgaState, nextText: string, siteId: string): { next: Rg
   let prevId: RgaId | null = start - 1 >= 0 ? visible[start - 1] ?? null : null;
   for (let i = start; i <= nextEnd; i++) {
     const ch = nextChars[i];
-    const id = ${siteId}:::;
+    const id = `${siteId}:::`;
     const op = createInsertOp(next, prevId, ch, id);
     ops.push(op);
     applyRgaOp(next, op);
@@ -80,7 +80,7 @@ export const CollaborativeTextarea = () => {
   const shared = useCollaborativeState(collaborativeTextReducer);
   const [localState, setLocalState] = useState<RgaState>(() => shared?.state ?? createRgaState('', 'local'));
   const [text, setText] = useState(() => shared?.text ?? rgaToString(shared?.state ?? createRgaState('', 'local')));
-  const siteIdRef = useRef(site-);
+  const siteIdRef = useRef(`site-${Math.random().toString(36).substr(2, 9)}`);
   const applyingRemoteRef = useRef(false);
 
   // Sync local editor view from store updates (remote merges / initial state).

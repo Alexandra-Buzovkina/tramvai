@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../node_modules/@tramvai/cli/schema.json",
+  "projects": {
+    "root-app": {
+      "name": "root-app",
+      "root": ".",
+      "type": "application",
+      "sourceMap": {
+        "development": false,
+        "production": true
+      }
+    }
+  }
+}

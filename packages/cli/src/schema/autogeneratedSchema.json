@@ -1531,7 +1531,7 @@
           "additionalProperties": false
         },
         "alias": {
-          "title": "`@deprecated` as cli now supports baseUrl and paths from the app's tsconfig.json file.\nJust check or add configuration to your tsconfig file and remove alias from tramvai.json",
+          "title": "`@deprecated` as cli now supports baseUrl and paths from the app's tsconfig.json file.\r\nJust check or add configuration to your tsconfig file and remove alias from tramvai.json",
           "additionalProperties": true,
           "type": "object"
         },
@@ -1540,7 +1540,7 @@
           "type": "object",
           "properties": {
             "plugins": {
-              "title": "svgo plugins, you can find full types in PluginConfig inside `svgo` source code,\nbut this interface too complex and heavy for schema",
+              "title": "svgo plugins, you can find full types in PluginConfig inside `svgo` source code,\r\nbut this interface too complex and heavy for schema",
               "type": "array",
               "items": {
                 "anyOf": [
@@ -1661,23 +1661,23 @@
                         "dotAll": {
                           "type": "boolean"
                         },
-                        "__@match@10443": {
+                        "__@match@9307": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@replace@10445": {
+                        "__@replace@9309": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@search@10448": {
+                        "__@search@9312": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@split@10450": {
+                        "__@split@9314": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@matchAll@10452": {
+                        "__@matchAll@9316": {
                           "type": "object",
                           "additionalProperties": false
                         }
@@ -1746,7 +1746,7 @@
               "type": "boolean"
             },
             "enabledDev": {
-              "title": "Does DedupePlugin should be enabled in development mode\nWhy it might be useful see [issue](https://github.com/Tinkoff/tramvai/issues/11)",
+              "title": "Does DedupePlugin should be enabled in development mode\r\nWhy it might be useful see [issue](https://github.com/Tinkoff/tramvai/issues/11)",
               "default": false,
               "type": "boolean"
             },
@@ -1908,7 +1908,7 @@
           "properties": {
             "defaultTramvaiDependencies": {
               "title": "Should default dependencies list be added to shared list",
-              "description": "It includes the list of commonly used dependencies in the child-apps\nBy default, it is enabled in application in case of tramvai/module-child-app is specified in package.json\nand for child-apps",
+              "description": "It includes the list of commonly used dependencies in the child-apps\r\nBy default, it is enabled in application in case of tramvai/module-child-app is specified in package.json\r\nand for child-apps",
               "type": "boolean"
             },
             "flexibleTramvaiVersions": {
@@ -1919,7 +1919,7 @@
             },
             "criticalChunks": {
               "title": "add chunks to preload as critical in-parallel with \"platform.js\"",
-              "description": "this option is useful when you need to create async boundary for app dependencies.\nMore info - https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption",
+              "description": "this option is useful when you need to create async boundary for app dependencies.\r\nMore info - https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption",
               "default": [],
               "type": "array",
               "items": {
@@ -2462,7 +2462,7 @@
           "type": "boolean"
         },
         "alias": {
-          "title": "`@deprecated` as cli now supports baseUrl and paths from the app's tsconfig.json file.\nJust check or add configuration to your tsconfig file and remove alias from tramvai.json",
+          "title": "`@deprecated` as cli now supports baseUrl and paths from the app's tsconfig.json file.\r\nJust check or add configuration to your tsconfig file and remove alias from tramvai.json",
           "additionalProperties": true,
           "type": "object"
         },
@@ -2471,7 +2471,7 @@
           "type": "object",
           "properties": {
             "plugins": {
-              "title": "svgo plugins, you can find full types in PluginConfig inside `svgo` source code,\nbut this interface too complex and heavy for schema",
+              "title": "svgo plugins, you can find full types in PluginConfig inside `svgo` source code,\r\nbut this interface too complex and heavy for schema",
               "type": "array",
               "items": {
                 "anyOf": [
@@ -2592,23 +2592,23 @@
                         "dotAll": {
                           "type": "boolean"
                         },
-                        "__@match@10443": {
+                        "__@match@9307": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@replace@10445": {
+                        "__@replace@9309": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@search@10448": {
+                        "__@search@9312": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@split@10450": {
+                        "__@split@9314": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@matchAll@10452": {
+                        "__@matchAll@9316": {
                           "type": "object",
                           "additionalProperties": false
                         }
@@ -2677,7 +2677,7 @@
               "type": "boolean"
             },
             "enabledDev": {
-              "title": "Does DedupePlugin should be enabled in development mode\nWhy it might be useful see [issue](https://github.com/Tinkoff/tramvai/issues/11)",
+              "title": "Does DedupePlugin should be enabled in development mode\r\nWhy it might be useful see [issue](https://github.com/Tinkoff/tramvai/issues/11)",
               "default": false,
               "type": "boolean"
             },
@@ -2839,7 +2839,7 @@
           "properties": {
             "defaultTramvaiDependencies": {
               "title": "Should default dependencies list be added to shared list",
-              "description": "It includes the list of commonly used dependencies in the child-apps\nBy default, it is enabled in application in case of tramvai/module-child-app is specified in package.json\nand for child-apps",
+              "description": "It includes the list of commonly used dependencies in the child-apps\r\nBy default, it is enabled in application in case of tramvai/module-child-app is specified in package.json\r\nand for child-apps",
               "type": "boolean"
             },
             "flexibleTramvaiVersions": {
@@ -2850,7 +2850,7 @@
             },
             "criticalChunks": {
               "title": "add chunks to preload as critical in-parallel with \"platform.js\"",
-              "description": "this option is useful when you need to create async boundary for app dependencies.\nMore info - https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption",
+              "description": "this option is useful when you need to create async boundary for app dependencies.\r\nMore info - https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption",
               "default": [],
               "type": "array",
               "items": {
@@ -3393,7 +3393,7 @@
           "type": "boolean"
         },
         "alias": {
-          "title": "`@deprecated` as cli now supports baseUrl and paths from the app's tsconfig.json file.\nJust check or add configuration to your tsconfig file and remove alias from tramvai.json",
+          "title": "`@deprecated` as cli now supports baseUrl and paths from the app's tsconfig.json file.\r\nJust check or add configuration to your tsconfig file and remove alias from tramvai.json",
           "additionalProperties": true,
           "type": "object"
         },
@@ -3402,7 +3402,7 @@
           "type": "object",
           "properties": {
             "plugins": {
-              "title": "svgo plugins, you can find full types in PluginConfig inside `svgo` source code,\nbut this interface too complex and heavy for schema",
+              "title": "svgo plugins, you can find full types in PluginConfig inside `svgo` source code,\r\nbut this interface too complex and heavy for schema",
               "type": "array",
               "items": {
                 "anyOf": [
@@ -3523,23 +3523,23 @@
                         "dotAll": {
                           "type": "boolean"
                         },
-                        "__@match@10443": {
+                        "__@match@9307": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@replace@10445": {
+                        "__@replace@9309": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@search@10448": {
+                        "__@search@9312": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@split@10450": {
+                        "__@split@9314": {
                           "type": "object",
                           "additionalProperties": false
                         },
-                        "__@matchAll@10452": {
+                        "__@matchAll@9316": {
                           "type": "object",
                           "additionalProperties": false
                         }
@@ -3608,7 +3608,7 @@
               "type": "boolean"
             },
             "enabledDev": {
-              "title": "Does DedupePlugin should be enabled in development mode\nWhy it might be useful see [issue](https://github.com/Tinkoff/tramvai/issues/11)",
+              "title": "Does DedupePlugin should be enabled in development mode\r\nWhy it might be useful see [issue](https://github.com/Tinkoff/tramvai/issues/11)",
               "default": false,
               "type": "boolean"
             },
@@ -3770,7 +3770,7 @@
           "properties": {
             "defaultTramvaiDependencies": {
               "title": "Should default dependencies list be added to shared list",
-              "description": "It includes the list of commonly used dependencies in the child-apps\nBy default, it is enabled in application in case of tramvai/module-child-app is specified in package.json\nand for child-apps",
+              "description": "It includes the list of commonly used dependencies in the child-apps\r\nBy default, it is enabled in application in case of tramvai/module-child-app is specified in package.json\r\nand for child-apps",
               "type": "boolean"
             },
             "flexibleTramvaiVersions": {
@@ -3781,7 +3781,7 @@
             },
             "criticalChunks": {
               "title": "add chunks to preload as critical in-parallel with \"platform.js\"",
-              "description": "this option is useful when you need to create async boundary for app dependencies.\nMore info - https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption",
+              "description": "this option is useful when you need to create async boundary for app dependencies.\r\nMore info - https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption",
               "default": [],
               "type": "array",
               "items": {

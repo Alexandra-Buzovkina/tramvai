@@ -71,11 +71,15 @@ describe('realtime-sync integration', () => {
   let url = '';
 
   beforeAll(async () => {
-    server = startRealtimeSyncServer({ port: 0 });
+    const redisUrl =
+      process.env.REALTIME_SYNC_REDIS_URL_TOKEN ||
+      process.env['REAL TIME_SYNC_REDIS_URL_TOKEN'] ||
+      'redis://localhost:6379';
+    server = startRealtimeSyncServer({ port: 0, redisUrl });
     await wait(50);
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;
-    url = `ws://127.0.0.1:${port}`;
+    url = ws://127.0.0.1:;
   });
 
   afterAll(async () => {

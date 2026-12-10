@@ -8,7 +8,6 @@ import {
 } from './metrics';
 import { mergeCrdtText } from './crdt';
 import { mergeOtText } from './ot';
-import { RedisAdapter } from './redisAdapter';
 
 export type RealtimeSyncServerOptions = {
   port?: number;
@@ -81,13 +80,20 @@ const safeStringifyMessage = (value: unknown): string | null => {
   }
 };
 
-export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncServerOptions = {}) => {
+export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncServerOptions) => {
   const wss = new WebSocketServer({ port });
   const lastUpdatedAt = new Map<string, number>();
   const crdtStates = new Map<string, unknown>();
   const otStates = new Map<string, unknown>();
-  const instanceId = srv_;
-  let redisAdapter: RedisAdapter | null = null;
+  const instanceId = `srv_${Math.random().toString(36).slice(2)}`;
+
+  // In-memory relay: broadcasts to all connected WebSocket clients.
+  // When redisUrl is provided, it also uses Redis for cross-instance sync.
+  let redisAdapter: { onMessage: (h: Function) => void; publish: (...a: any[]) => any; connect: () => Promise<any>; close: () => Promise<any> } | null = null;
+  if (redisUrl) {
+    const { RedisAdapter } = require('./redisAdapter');
+    redisAdapter = new (RedisAdapter as any)({ redisUrl });
+  }
 
   const broadcastPayload = (payload: string) => {
     (wss as any).clients.forEach((client: WebSocket) => {
@@ -104,7 +110,7 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
     const namespace = typeof message.namespace === 'string' ? message.namespace : undefined;
     const conflictStrategy =
       message.conflictStrategy === 'crdt' ? 'crdt' : message.conflictStrategy === 'ot' ? 'ot' : 'last-write-wins';
-    const syncKey = namespace ? ${namespace}: : message.storeName;
+    const syncKey = namespace ? `${namespace}:${message.storeName}` : message.storeName;
     const prev = lastUpdatedAt.get(syncKey);
 
     let normalized: RealtimeSyncMessage;
@@ -132,15 +138,14 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
       return;
     }
     broadcastPayload(payload);
-    if (publishToRedis) {
-      void redisAdapter?.publish(payload).catch((error) => {
-        console.warn('[realtime-sync] Failed to publish message to Redis, local broadcast already completed', error);
+    if (publishToRedis && redisAdapter) {
+      void redisAdapter.publish(payload).catch((error) => {
+        console.error('[realtime-sync] Failed to publish message to Redis', error);
       });
     }
   };
 
-  if (redisUrl) {
-    redisAdapter = new RedisAdapter({ redisUrl });
+  if (redisAdapter) {
     redisAdapter.onMessage((payload) => {
       if (getByteLength(payload) > MAX_MESSAGE_SIZE) {
         console.warn('[realtime-sync] Redis message exceeds 1MB limit, rejected');
@@ -160,9 +165,10 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
         return;
       }
     });
+
+    // Connect to Redis; if it fails, log a warning and continue with in-memory relay only.
     void redisAdapter.connect().catch((error) => {
-      console.warn('[realtime-sync] Redis adapter unavailable, falling back to in-memory broadcast', error);
-      redisAdapter = null;
+      console.warn('[realtime-sync] Redis unavailable, using in-memory relay only', error);
     });
   }
 
@@ -183,7 +189,9 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
 
   wss.on('close', () => {
     clearInterval(heartbeatInterval);
-    void redisAdapter?.close();
+    if (redisAdapter) {
+      void redisAdapter.close();
+    }
   });
 
   wss.on('connection', (socket: WebSocket & { isAlive?: boolean }) => {

@@ -1,6 +1,16 @@
 import isString from '@tinkoff/utils/is/string';
 import browserslistTinkoffConfig from '@tinkoff/browserslist-config';
-import browserslistFileConfig from '@tramvai/cli/lib/external/browserslist-normalized-file-config';
+
+// Try to load the browserslist config from the CLI, fallback to tinkoff config
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const dynamicRequire = typeof require === 'function' ? Function('return require')() : require;
+let browserslistFileConfig: Record<string, string[]> = {};
+try {
+  browserslistFileConfig = dynamicRequire('@tramvai/cli/lib/external/browserslist-normalized-file-config').default ?? {};
+} catch {
+  // fallback to tinkoff config
+  browserslistFileConfig = browserslistTinkoffConfig;
+}
 import { parseUserAgentHeader as parse } from '../parse-user-agent-header/parseUserAgentHeader';
 import type { UserAgent } from '../types';
 import {

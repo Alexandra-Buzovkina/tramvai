@@ -1,10 +1,18 @@
-﻿{
+{
   "$schema": "../../node_modules/@tramvai/cli/schema.json",
   "projects": {
     "root-app": {
       "name": "root-app",
       "root": "root-app",
-      "type": "application"
+      "type": "application",
+      "sourceMap": {
+        "development": false,
+        "production": true
+      },
+      "fileSystemPages": {
+        "enabled": true
+      },
+      "externals": ["ioredis"]
     },
     "sender": {
       "name": "sender",

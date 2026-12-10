@@ -38,14 +38,14 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
     provide({
       provide: commandLineListTokens.init,
       multi: true,
-      useFactory: ({ port, redisUrl }: { port?: number; redisUrl?: string }) => {
+      useFactory: ({ port, redisUrl }: { port?: number | null; redisUrl?: string | null }) => {
         return function startRealtimeSyncServerProvider() {
           if (typeof window !== 'undefined') {
             return;
           }
 
           const { startRealtimeSyncServer } = require('./serverWs');
-          const server = startRealtimeSyncServer({ port: port ?? 8081, redisUrl });
+          const server = startRealtimeSyncServer({ port: port ?? 8081, redisUrl: redisUrl ?? undefined });
           (globalThis as any)[REALTIME_SYNC_SERVER_TOKEN as any] = server;
         };
       },
@@ -57,14 +57,14 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
     provide({
       provide: commandLineListTokens.resolveUserDeps,
       multi: true,
-      useFactory: ({ url }: { url?: string }) => {
+      useFactory: ({ url }: { url?: string | null }) => {
         return function realtimeSyncSsrInitAction() {
           if (typeof window !== 'undefined') {
             return;
           }
           // SSR pipeline hook: execute Tramvai action that initializes realtime-sync SSR config.
           // The action itself uses initRealtimeSyncForSSR to expose config for client bootstrap.
-          return (realtimeSyncSsrAction as any).run({
+          return realtimeSyncSsrAction({
             token: 'realtime-sync-ssr',
             url: url ?? 'ws://localhost:8081',
           });
@@ -105,7 +105,7 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
 
               if (event) {
                 const strategy = message.conflictStrategy ?? getSyncConflictStrategy(target);
-                const key = ${message.namespace ?? ''}:;
+                const key = `${message.namespace ?? ''}:${message.storeName}`;
                 const nextState =
                   strategy === 'ot'
                     ? mergeOtText(otLocalState.get(key), message.state)
@@ -131,7 +131,7 @@ const REALTIME_SYNC_SERVER_TOKEN = Symbol('realtimeSyncServer');
               lastSentAt = Date.now();
               const strategy = getSyncConflictStrategy(reducer);
               if (strategy === 'ot') {
-                const key = ${getSyncNamespace(reducer) ?? ''}:;
+                const key = `${getSyncNamespace(reducer) ?? ''}:${reducer.storeName}`;
                 otLocalState.set(key, state);
               }
               client.sendState(

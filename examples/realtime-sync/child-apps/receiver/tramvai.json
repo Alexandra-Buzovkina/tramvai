@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../../node_modules/@tramvai/cli/schema.json",
+  "projects": {
+    "receiver": {
+      "name": "receiver",
+      "root": ".",
+      "type": "child-app"
+    }
+  }
+}

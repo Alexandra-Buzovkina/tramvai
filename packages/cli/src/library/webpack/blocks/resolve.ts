@@ -47,6 +47,10 @@ export default (configManager: ConfigManager) => (config: Config) => {
       path.resolve(rootDir, 'apps/accounts/packages/appointment/dependencies')
     )
     .set('@tramvai/api/virtual/file-system-pages', '@tramvai/cli/lib/external/pages')
+    .set(
+      '@tramvai/cli/lib/external/browserslist-normalized-file-config',
+      path.resolve(__dirname, '../../external/browserslist-normalized-file-config')
+    )
     .end()
     .modules.add('node_modules')
     .add(path.resolve(__dirname, '..', '..', '..', '..', 'node_modules'))

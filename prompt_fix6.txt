@@ -1,0 +1,3 @@
+The page is loading and I can see the textarea! But sync status is "offline" and there is a router error "Not implemented".
+1. Please ensure the WebSocket client connects to the correct URL (e.g., ws://localhost:3000/ws or whatever our server uses).
+2. Fix the router hydration issue if possible, or just make sure the WebSocket connection starts properly.

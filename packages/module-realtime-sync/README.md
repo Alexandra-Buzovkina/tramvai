@@ -12,6 +12,7 @@ Realtime state synchronization for Tramvai apps over WebSocket.
 - **Router sync** — helper to synchronize router URL state across clients (syncRouterState).
 - **Namespace isolation** — sync messages can be scoped by namespace to avoid cross-app/store collisions.
 - **Metrics** — built-in counters/gauges for connections and message traffic (getRealtimeSyncMetrics).
+- **Redis Pub/Sub (required)** — server instances coordinate via Redis, which is required for horizontal scaling.
 
 ## Step-by-step Tutorial
 
@@ -42,6 +43,7 @@ import { createApp, provide } from '@tramvai/core';
 import { CommonModule } from '@tramvai/module-common';
 import {
   RealtimeSyncModule,
+  REALTIME_SYNC_REDIS_URL_TOKEN,
   REALTIME_SYNC_SERVER_PORT_TOKEN,
   REALTIME_SYNC_STORES_TOKEN,
   REALTIME_SYNC_URL_TOKEN,
@@ -56,6 +58,11 @@ createApp({
     provide({
       provide: REALTIME_SYNC_SERVER_PORT_TOKEN,
       useValue: 8081,
+    }),
+    // Redis is required for server-side sync coordination and horizontal scaling
+    provide({
+      provide: REALTIME_SYNC_REDIS_URL_TOKEN,
+      useValue: 'redis://localhost:6379',
     }),
     // Browser-side WebSocket URL
     provide({
@@ -74,6 +81,7 @@ createApp({
 
 Notes:
 - The WebSocket server starts on server init (Node.js side).
+- REALTIME_SYNC_REDIS_URL_TOKEN is required. The server uses Redis Pub/Sub unconditionally (no in-memory fallback).
 - The browser client connects on customerStart.
 
 ### 3. Mark a store as syncable (@syncable)
@@ -93,7 +101,7 @@ export const counterReducer = syncable(
   {
     // optional: namespace isolates sync channels
     namespace: 'my-app',
-    // optional: 'last-write-wins' (default) or 'crdt'
+    // optional: 'last-write-wins' (default), 'crdt', or 'ot'
     conflictStrategy: 'last-write-wins',
   }
 );
@@ -130,16 +138,18 @@ You can also access the low-level client via useRealtimeSync() if you need to se
 - syncRouterState({ router, url, namespace }) — syncs current route across clients.
 - getRealtimeSyncMetrics() — returns in-memory sync metrics snapshot.
 - initRealtimeSyncForSSR(token, url) — SSR stub for future deep SSR integration (stores config only).
+- ealtimeSyncSsrAction — Tramvai action used in SSR pipeline to initialize realtime-sync SSR config.
 
 ## Tokens
 
 - REALTIME_SYNC_STORES_TOKEN (multi) — reducers to synchronize (must be marked with markSyncable).
 - REALTIME_SYNC_URL_TOKEN — WebSocket client URL (browser side).
 - REALTIME_SYNC_SERVER_PORT_TOKEN — WebSocket server port (server side).
+- REALTIME_SYNC_REDIS_URL_TOKEN — Redis connection URL (**required** for server-side sync/horizontal scaling).
 - REALTIME_SYNC_CLIENT_TOKEN — resolved realtime sync client instance (DI token).
 
 ## Limitations
 
-- Redis Pub/Sub is not implemented yet (single-node/in-memory server coordination only).
+- Redis is now required for server operation and horizontal scaling (no in-memory fallback).
 - E2E tests are not implemented yet.
 - Current implementation is a minimal/stub foundation; production usage should still add auth, payload validation, and stronger observability.

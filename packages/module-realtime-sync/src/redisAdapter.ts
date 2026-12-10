@@ -22,6 +22,9 @@ export class RedisAdapter {
   private ready = false;
 
   constructor({ redisUrl, channel = 'tramvai:realtime-sync', logger = console }: RedisAdapterOptions) {
+    if (!redisUrl) {
+      throw new Error('[realtime-sync] Redis URL is required');
+    }
     this.redisUrl = redisUrl;
     this.channel = channel;
     this.logger = logger;
@@ -38,7 +41,7 @@ export class RedisAdapter {
       RedisCtor = require('ioredis');
       RedisCtor = RedisCtor?.default ?? RedisCtor;
     } catch (error) {
-      throw new Error('[realtime-sync] ioredis is not installed, cannot enable Redis adapter');
+      throw new Error('[realtime-sync] ioredis is required but could not be loaded');
     }
 
     try {
@@ -53,10 +56,10 @@ export class RedisAdapter {
       });
 
       subscriber.on('error', (error: unknown) => {
-        this.logger.warn('[realtime-sync] Redis subscriber error', error);
+        this.logger.error('[realtime-sync] Redis subscriber error', error);
       });
       publisher.on('error', (error: unknown) => {
-        this.logger.warn('[realtime-sync] Redis publisher error', error);
+        this.logger.error('[realtime-sync] Redis publisher error', error);
       });
 
       await (subscriber as any).subscribe(this.channel);
@@ -64,7 +67,11 @@ export class RedisAdapter {
     } catch (error) {
       this.ready = false;
       await this.close().catch(() => undefined);
-      throw error;
+      throw new Error(
+        `[realtime-sync] Failed to connect to Redis at "${this.redisUrl}": ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
   }
 
@@ -74,7 +81,7 @@ export class RedisAdapter {
 
   async publish(payload: string): Promise<void> {
     if (!this.ready || !this.publisher) {
-      return;
+      throw new Error('[realtime-sync] Redis adapter is not connected');
     }
     await (this.publisher as any).publish(this.channel, payload);
   }

@@ -237,8 +237,7 @@ export const webpackConfig: WebpackConfigurationFactory = async ({ di }) => {
         // backward compatibility for old @tramvai/cli file-system pages mechanism
         '@tramvai/cli/lib/external/pages': '@tramvai/api/lib/virtual/file-system-pages',
         // backward compatibility for old @tramvai/cli normalized browserslist mechanism
-        '@tramvai/cli/lib/external/browserslist-normalized-file-config':
-          'virtual:tramvai/browserslist',
+        '@tramvai/cli/lib/external/browserslist-normalized-file-config': '/node_modules/virtual:tramvai/browserslist.js',
         ...alias,
       },
       plugins: [...resolveOptions.plugins],

@@ -46,7 +46,7 @@ const applyMarkSyncable = <S, T extends SyncableStore<S>>(reducer: T, options: S
     return reducer;
   }
 
-  const syncEvent = createEvent<S>(${reducer.storeName}_REALTIME_SYNC);
+  const syncEvent = createEvent<S>(`${reducer.storeName}_REALTIME_SYNC`);
 
   reducer.on(syncEvent, (_state: S, payload: S) => payload);
   (reducer as any)[REALTIME_SYNC_META] = {
@@ -88,5 +88,5 @@ export const getSyncConflictStrategy = (reducer: any): SyncableConflictStrategy 
 };
 
 export const getSyncKey = (storeName: string, namespace?: string) => {
-  return namespace ? ${namespace}: : storeName;
+  return namespace ? `${namespace}:${storeName}` : storeName;
 };

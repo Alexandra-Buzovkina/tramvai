@@ -5,7 +5,7 @@ import { ServerModule } from '@tramvai/module-server';
 import { SpaRouterModule } from '@tramvai/module-router';
 import { ChildAppModule } from '@tramvai/module-child-app';
 import { COMBINE_REDUCERS } from '@tramvai/tokens-common';
-import { RealtimeSyncModule, REALTIME_SYNC_STORES_TOKEN } from '@tramvai/module-realtime-sync';
+import { RealtimeSyncModule, REALTIME_SYNC_STORES_TOKEN, REALTIME_SYNC_REDIS_URL_TOKEN, REALTIME_SYNC_URL_TOKEN } from '@tramvai/module-realtime-sync';
 import { collaborativeTextReducer } from '../shared/collaborativeTextStore';
 
 createApp({
@@ -37,6 +37,14 @@ createApp({
       provide: REALTIME_SYNC_STORES_TOKEN,
       multi: true,
       useValue: collaborativeTextReducer,
+    }),
+    provide({
+      provide: REALTIME_SYNC_REDIS_URL_TOKEN,
+      useValue: 'redis://localhost:6379',
+    }),
+    provide({
+      provide: REALTIME_SYNC_URL_TOKEN,
+      useValue: 'ws://localhost:3000',
     }),
   ],
 });
