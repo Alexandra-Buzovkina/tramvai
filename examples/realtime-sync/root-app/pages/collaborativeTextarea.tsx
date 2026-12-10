@@ -157,19 +157,87 @@ export const CollaborativeTextarea = () => {
   };
 
   const status = useSyncStatus();
+  const isOnline = status === 'connected';
 
   return (
-    <section style={{ marginTop: 24, padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>
-      <h2>Collaborative Textarea (CRDT)</h2>
-      <p style={{ marginTop: 0 }}>
+    <section
+      style={{
+        width: '100%',
+        maxWidth: 720,
+        margin: '0 auto',
+        boxSizing: 'border-box',
+        padding: 24,
+        background: '#ffffff',
+        borderRadius: 16,
+        border: '1px solid #e5e7eb',
+        boxShadow: '0 10px 30px rgba(15, 23, 42, 0.10), 0 2px 8px rgba(15, 23, 42, 0.06)',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+          marginBottom: 8,
+        }}
+      >
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#0f172a' }}>
+          Collaborative Textarea (CRDT)
+        </h2>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '4px 12px',
+            borderRadius: 999,
+            fontSize: 13,
+            fontWeight: 600,
+            color: isOnline ? '#166534' : '#991b1b',
+            background: isOnline ? '#dcfce7' : '#fee2e2',
+            border: `1px solid ${isOnline ? '#bbf7d0' : '#fecaca'}`,
+          }}
+        >
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: isOnline ? '#22c55e' : '#ef4444',
+              boxShadow: isOnline
+                ? '0 0 0 3px rgba(34, 197, 94, 0.25)'
+                : '0 0 0 3px rgba(239, 68, 68, 0.20)',
+            }}
+          />
+          {isOnline ? 'Online' : 'Offline'}
+        </span>
+      </div>
+      <p style={{ margin: '0 0 16px', fontSize: 14, lineHeight: 1.6, color: '#475569' }}>
         Type in one browser/client; CRDT operations are sent over WebSocket and merged on receive.
       </p>
-      <div style={{ marginBottom: 8, fontSize: 12, color: '#555' }}>Sync status: {status}</div>
       <textarea
         value={text}
         onChange={onChange}
-        rows={8}
-        style={{ width: '100%', fontFamily: 'monospace', fontSize: 14 }}
+        rows={12}
+        spellCheck={false}
+        style={{
+          width: '100%',
+          boxSizing: 'border-box',
+          minHeight: 260,
+          resize: 'vertical',
+          padding: 16,
+          borderRadius: 12,
+          border: '1px solid #cbd5e1',
+          outline: 'none',
+          background: '#f8fafc',
+          color: '#0f172a',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          fontSize: 16,
+          lineHeight: 1.6,
+          boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.04)',
+        }}
         placeholder="Start typing collaboratively..."
       />
     </section>
