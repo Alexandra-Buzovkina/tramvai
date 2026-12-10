@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   useRealtimeSync,
+  useSyncStatus,
   useCollaborativeState,
   applyRgaOp,
   createDeleteOp,
@@ -17,17 +18,28 @@ import { collaborativeTextReducer } from '../../shared/collaborativeTextStore';
 const STORE_NAME = 'collaborative-text';
 const NAMESPACE = 'realtime-sync-example';
 
-const randomId = () => Math.random().toString(36).slice(2, 10);
+const cloneState = (state?: RgaState | null): RgaState => {
+  if (!state || typeof state !== 'object' || !state.nodes || !Array.isArray(state.order)) {
+    return createRgaState('', 'local');
+  }
+  return {
+    order: [...state.order],
+    nodes: Object.fromEntries(Object.entries(state.nodes).map(([k, v]) => [k, { ...v }])),
+  };
+};
 
-const cloneState = (state: RgaState): RgaState => ({
-  order: [...state.order],
-  nodes: Object.fromEntries(Object.entries(state.nodes).map(([k, v]) => [k, { ...v }])),
-});
+const visibleIds = (state?: RgaState | null): RgaId[] => {
+  if (!state || !state.nodes || !Array.isArray(state.order)) {
+    return [];
+  }
+  return state.order.filter((id) => state.nodes[id] && !state.nodes[id].tombstone);
+};
 
-const visibleIds = (state: RgaState): RgaId[] =>
-  state.order.filter((id) => state.nodes[id] && !state.nodes[id].tombstone);
-
-const diffToOps = (prev: RgaState, nextText: string, siteId: string): { next: RgaState; ops: RgaOp[] } => {
+const diffToOps = (
+  prev: RgaState,
+  nextText: string,
+  nextId: () => RgaId
+): { next: RgaState; ops: RgaOp[] } => {
   const next = cloneState(prev);
   const currentText = rgaToString(next);
   if (currentText === nextText) {
@@ -51,7 +63,7 @@ const diffToOps = (prev: RgaState, nextText: string, siteId: string): { next: Rg
   const visible = visibleIds(next);
   const ops: RgaOp[] = [];
 
-  // Delete replaced/removed range (from right to left to keep indices stable in our mental model)
+  // Delete replaced/removed range (from right to left to keep indices stable).
   for (let i = prevEnd; i >= start; i--) {
     const id = visible[i];
     if (!id) continue;
@@ -61,11 +73,11 @@ const diffToOps = (prev: RgaState, nextText: string, siteId: string): { next: Rg
     }
   }
 
-  // Insert new chars after the node before "start"
+  // Insert new chars after the node before "start".
   let prevId: RgaId | null = start - 1 >= 0 ? visible[start - 1] ?? null : null;
   for (let i = start; i <= nextEnd; i++) {
     const ch = nextChars[i];
-    const id = `${siteId}:::`;
+    const id = nextId();
     const op = createInsertOp(next, prevId, ch, id);
     ops.push(op);
     applyRgaOp(next, op);
@@ -78,28 +90,18 @@ const diffToOps = (prev: RgaState, nextText: string, siteId: string): { next: Rg
 export const CollaborativeTextarea = () => {
   const syncClient = useRealtimeSync();
   const shared = useCollaborativeState(collaborativeTextReducer);
-  const [localState, setLocalState] = useState<RgaState>(() => shared?.state ?? createRgaState('', 'local'));
-  const [text, setText] = useState(() => shared?.text ?? rgaToString(shared?.state ?? createRgaState('', 'local')));
-  const siteIdRef = useRef(`site-${Math.random().toString(36).substr(2, 9)}`);
-  const applyingRemoteRef = useRef(false);
+  const siteIdRef = useRef(`site-${Math.random().toString(36).slice(2, 9)}`);
+  const seqRef = useRef(0);
+  const stateRef = useRef<RgaState>(() => {
+    const initial = (shared as any)?.state as RgaState | undefined;
+    return initial ? cloneState(initial) : createRgaState('', 'local');
+  });
+  const [text, setText] = useState(() => rgaToString(stateRef.current));
 
-  // Sync local editor view from store updates (remote merges / initial state).
   useEffect(() => {
-    if (!shared?.state) return;
-    applyingRemoteRef.current = true;
-    setLocalState(cloneState(shared.state));
-    setText(shared.text ?? rgaToString(shared.state));
-    // allow React state flush before next local input diff
-    queueMicrotask(() => {
-      applyingRemoteRef.current = false;
-    });
-  }, [shared?.text]);
+    const ws = syncClient?.socket as WebSocket | null | undefined;
+    if (!ws) return;
 
-  // Listen for CRDT operation messages over WebSocket and merge them.
-  useEffect(() => {
-    if (!syncClient?.socket) return;
-
-    const ws = syncClient.socket as WebSocket;
     const onMessage = (event: MessageEvent) => {
       try {
         const message = JSON.parse(String(event.data));
@@ -109,19 +111,17 @@ export const CollaborativeTextarea = () => {
         const ops: RgaOp[] = Array.isArray(message.ops) ? message.ops : [];
         if (!ops.length) return;
 
-        setLocalState((prev) => {
-          const merged = cloneState(prev);
-          for (const op of ops) {
-            if (!op || (op.type !== 'insert' && op.type !== 'delete')) continue;
-            applyRgaOp(merged, op as RgaOp);
-          }
-          const envelope = toCrdtTextEnvelope(merged);
-          // Keep collaborative store in sync for hook-based consumers.
-          // (dispatch is done via window store in this example app root; fallback no-op otherwise)
-          (window as any).__TRAMVAI_EXAMPLE_LAST_CRDT__ = envelope;
-          setText(envelope.text);
-          return merged;
-        });
+        const merged = cloneState(stateRef.current);
+        let changed = false;
+        for (const op of ops) {
+          if (!op || (op.type !== 'insert' && op.type !== 'delete')) continue;
+          applyRgaOp(merged, op as RgaOp);
+          changed = true;
+        }
+        if (!changed) return;
+
+        stateRef.current = merged;
+        setText(rgaToString(merged));
       } catch {
         // ignore malformed message
       }
@@ -132,17 +132,14 @@ export const CollaborativeTextarea = () => {
   }, [syncClient?.socket]);
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    if (applyingRemoteRef.current) return;
     const nextText = e.target.value;
-    const { next, ops } = diffToOps(localState, nextText, siteIdRef.current);
-    setLocalState(next);
+    const nextId = () => `${siteIdRef.current}:${String(seqRef.current++).padStart(6, '0')}`;
+    const { next, ops } = diffToOps(stateRef.current, nextText, nextId);
+
+    stateRef.current = next;
     setText(nextText);
 
-    // Update local shared state snapshot (CRDT envelope) so hook consumers see current text.
-    (window as any).__TRAMVAI_EXAMPLE_LAST_CRDT__ = toCrdtTextEnvelope(next);
-
     if (ops.length > 0) {
-      // Send CRDT operations via WebSocket.
       const payload = JSON.stringify({
         type: 'crdt-ops',
         storeName: STORE_NAME,
@@ -154,13 +151,12 @@ export const CollaborativeTextarea = () => {
       if (socket && socket.readyState === WebSocket.OPEN) {
         socket.send(payload);
       } else {
-        // Fallback: use module client state-sync channel with merged CRDT envelope.
         syncClient.sendState(STORE_NAME, toCrdtTextEnvelope(next), Date.now(), NAMESPACE, 'crdt');
       }
     }
   };
 
-  const status = useMemo(() => syncClient.getStatus(), [syncClient, text]);
+  const status = useSyncStatus();
 
   return (
     <section style={{ marginTop: 24, padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>

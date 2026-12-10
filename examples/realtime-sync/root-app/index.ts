@@ -2,7 +2,7 @@
 import { CommonModule } from '@tramvai/module-common';
 import { RenderModule } from '@tramvai/module-render';
 import { ServerModule } from '@tramvai/module-server';
-import { SpaRouterModule } from '@tramvai/module-router';
+import { NoSpaRouterModule } from '@tramvai/module-router';
 import { ChildAppModule } from '@tramvai/module-child-app';
 import { COMBINE_REDUCERS } from '@tramvai/tokens-common';
 import { RealtimeSyncModule, REALTIME_SYNC_STORES_TOKEN, REALTIME_SYNC_REDIS_URL_TOKEN, REALTIME_SYNC_URL_TOKEN } from '@tramvai/module-realtime-sync';
@@ -14,7 +14,7 @@ createApp({
     CommonModule,
     RenderModule.forRoot({ useStrictMode: true }),
     ServerModule,
-    SpaRouterModule.forRoot([
+    NoSpaRouterModule.forRoot([
       {
         name: 'main',
         path: '/',
@@ -44,7 +44,7 @@ createApp({
     }),
     provide({
       provide: REALTIME_SYNC_URL_TOKEN,
-      useValue: 'ws://localhost:3000',
+      useValue: 'ws://localhost:8081',
     }),
   ],
 });
