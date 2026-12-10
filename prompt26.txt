@@ -1,4 +1,0 @@
-The example's npm install fails because it tries to download @tramvai/module-realtime-sync from the registry.
-Please update the package.json in examples/realtime-sync to use a local file path for this dependency.
-For example: "@tramvai/module-realtime-sync": "file:../../packages/module-realtime-sync" (adjust the relative path as needed).
-After updating, run npm install --legacy-peer-deps again.

@@ -152,15 +152,22 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
         return;
       }
       try {
-        const parsed = JSON.parse(payload) as RealtimeSyncMessage;
-        if (!parsed || parsed.type !== 'state-sync' || typeof parsed.storeName !== 'string') {
+        const parsed = JSON.parse(payload) as { type?: string; storeName?: string; originId?: string; [key: string]: unknown };
+        if (!parsed || typeof parsed.storeName !== 'string') {
           return;
         }
         if (parsed.originId && parsed.originId === instanceId) {
           return;
         }
+        if (parsed.type === 'crdt-ops') {
+          broadcastPayload(payload);
+          return;
+        }
+        if (parsed.type !== 'state-sync') {
+          return;
+        }
         // Apply state/update maps for cross-instance consistency, then broadcast locally only.
-        processMessage(parsed, { publishToRedis: false });
+        processMessage(parsed as unknown as RealtimeSyncMessage, { publishToRedis: false });
       } catch {
         return;
       }
@@ -218,19 +225,44 @@ export const startRealtimeSyncServer = ({ port = 8081, redisUrl }: RealtimeSyncS
         console.warn('[realtime-sync] Incoming message exceeds 1MB limit, rejected');
         return;
       }
-      let message: RealtimeSyncMessage | null = null;
+      let message: { type?: string; storeName?: string; [key: string]: unknown } | null = null;
 
       try {
-        message = JSON.parse(raw) as RealtimeSyncMessage;
+        message = JSON.parse(raw);
       } catch {
         return;
       }
 
-      if (!message || message.type !== 'state-sync' || typeof message.storeName !== 'string') {
+      if (!message || typeof message.storeName !== 'string') {
         return;
       }
 
-      processMessage({ ...message, originId: instanceId }, { publishToRedis: true });
+      if (message.type === 'crdt-ops') {
+        // Relay CRDT operations to every other connected client (exclude the sender).
+        (wss.clients as Set<WebSocket>).forEach((client) => {
+          if (client !== socket && client.readyState === 1) {
+            client.send(raw);
+            realtimeSyncMessageSent(raw);
+          }
+        });
+
+        if (redisAdapter) {
+          const outbound = safeStringifyMessage({ ...message, originId: instanceId });
+          if (outbound) {
+            void redisAdapter.publish(outbound).catch((error) => {
+              console.error('[realtime-sync] Failed to publish crdt-ops to Redis', error);
+            });
+          }
+        }
+
+        return;
+      }
+
+      if (message.type !== 'state-sync') {
+        return;
+      }
+
+      processMessage({ ...(message as RealtimeSyncMessage), originId: instanceId }, { publishToRedis: true });
     });
   });
 

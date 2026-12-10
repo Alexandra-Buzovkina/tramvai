@@ -1,0 +1,6 @@
+Improve the visual design of the collaborative editor in examples/realtime-sync/root-app/pages/collaborativeTextarea.tsx.
+1. Add a CSS module or inline styles to make the component look modern: rounded corners, a nice shadow, a larger textarea with a comfortable font (e.g., sans-serif or monospace), and padding.
+2. Make the "Sync status" look like a badge: green dot + "Online" if connected, red dot + "Offline" if not.
+3. Add a subtle background color to the page (e.g., light gray) so the white editor stands out.
+4. Make the layout responsive and centered.
+Do not change the sync logic. Just update the JSX and styles. Do not run the build.
